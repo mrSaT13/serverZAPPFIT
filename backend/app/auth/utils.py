@@ -27,6 +27,8 @@ import auth.schema as auth_schema
 import auth.sessions.utils as auth_sessions_utils
 import auth.token_manager as auth_token_manager
 import core.config as core_config
+import core.logger as core_logger
+import core.network as core_network
 import users.users.crud as users_crud
 import users.users.schema as users_schema
 
@@ -399,6 +401,30 @@ def complete_login(
         db,
     )
 
+    try:
+        import asyncio
+
+        import notifications.utils as notifications_utils
+        import websocket.manager as websocket_manager
+
+        user_agent = auth_sessions_utils.get_user_agent(request)
+        device_info = auth_sessions_utils.parse_user_agent(user_agent)
+        session_info = {
+            "device_type": device_info.device_type.value,
+            "operating_system": device_info.operating_system,
+            "browser": device_info.browser,
+            "ip_address": core_network.get_ip_address(request),
+        }
+        ws_manager = websocket_manager.get_websocket_manager()
+        loop = asyncio.get_running_loop()
+        loop.create_task(
+            notifications_utils.create_new_login_session_notification(
+                user.id, ws_manager, session_info, db
+            )
+        )
+    except Exception as err:
+        core_logger.print_to_log(f"New login notification skipped: {err}", "error")
+
     # Token delivery based on client type (web cookie vs mobile body) is
     # centralised in build_token_response so login, /refresh, and SSO
     # token exchange share one delivery contract.
@@ -492,6 +518,30 @@ def create_mobile_pkce_session_response(
         db,
         oauth_state_id=state_id,
     )
+
+    try:
+        import asyncio
+
+        import notifications.utils as notifications_utils
+        import websocket.manager as websocket_manager
+
+        user_agent = auth_sessions_utils.get_user_agent(request)
+        device_info = auth_sessions_utils.parse_user_agent(user_agent)
+        session_info = {
+            "device_type": device_info.device_type.value,
+            "operating_system": device_info.operating_system,
+            "browser": device_info.browser,
+            "ip_address": core_network.get_ip_address(request),
+        }
+        ws_manager = websocket_manager.get_websocket_manager()
+        loop = asyncio.get_running_loop()
+        loop.create_task(
+            notifications_utils.create_new_login_session_notification(
+                user.id, ws_manager, session_info, db
+            )
+        )
+    except Exception as err:
+        core_logger.print_to_log(f"New login notification skipped: {err}", "error")
 
     # Return session_id for token exchange (no tokens yet)
     return auth_schema.MobileSessionResponse(

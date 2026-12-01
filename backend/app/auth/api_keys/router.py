@@ -119,6 +119,19 @@ async def create_user_api_key(
 
     db_api_key, raw_key = auth_api_keys_crud.create_api_key(token_user_id, data, db)
 
+    try:
+        import notifications.utils as notifications_utils
+        import websocket.manager as websocket_manager
+
+        await notifications_utils.create_security_change_notification(
+            token_user_id,
+            websocket_manager.get_websocket_manager(),
+            "api_key_created",
+            db,
+        )
+    except Exception:
+        pass
+
     return api_keys_schema.UsersApiKeyCreated(
         id=db_api_key.id,
         user_id=db_api_key.user_id,
@@ -164,6 +177,18 @@ async def revoke_user_api_key(
             does not belong to the authenticated user.
     """
     auth_api_keys_crud.revoke_api_key(api_key_id, token_user_id, db)
+    try:
+        import notifications.utils as notifications_utils
+        import websocket.manager as websocket_manager
+
+        await notifications_utils.create_security_change_notification(
+            token_user_id,
+            websocket_manager.get_websocket_manager(),
+            "api_key_revoked",
+            db,
+        )
+    except Exception:
+        pass
 
 
 @router.delete(
@@ -197,3 +222,15 @@ async def delete_user_api_key(
             does not belong to the authenticated user.
     """
     auth_api_keys_crud.delete_api_key(api_key_id, token_user_id, db)
+    try:
+        import notifications.utils as notifications_utils
+        import websocket.manager as websocket_manager
+
+        await notifications_utils.create_security_change_notification(
+            token_user_id,
+            websocket_manager.get_websocket_manager(),
+            "api_key_deleted",
+            db,
+        )
+    except Exception:
+        pass

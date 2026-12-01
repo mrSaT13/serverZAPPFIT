@@ -942,6 +942,22 @@
       "nordicSki": "Nordic ski",
       "snowboard": "Snowboard"
     },
+    "notificationSettings": {
+      "title": "Notifications",
+      "subtitle": "Choose which push notifications you want to receive",
+      "social": "Social",
+      "socialHint": "Comments, mentions, follows, activity digest",
+      "training": "Training & progress",
+      "trainingHint": "Personal records, goals, workout and competition reminders",
+      "gear": "Gear",
+      "gearHint": "Maintenance and component wear",
+      "service": "Service",
+      "serviceHint": "Backups, duplicates, Garmin, system notifications",
+      "security": "Security",
+      "securityHint": "New logins, password, MFA, API keys",
+      "saveSuccess": "Notification settings saved",
+      "saveError": "Could not save notification settings"
+    },
     "dataTransfer": {
       "title": "Your data",
       "subtitle": "Export a copy of your data, or import a previous export",

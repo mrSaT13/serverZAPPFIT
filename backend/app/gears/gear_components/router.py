@@ -18,6 +18,12 @@ import gears.gear.dependencies as gear_dependencies
 import gears.gear_components.crud as gear_components_crud
 import gears.gear_components.dependencies as gear_components_dependencies
 import gears.gear_components.schema as gear_components_schema
+import gears.gear.crud as gear_crud
+import notifications.constants as notifications_constants
+import notifications.models as notifications_models
+import notifications.utils as notifications_utils
+import websocket.manager as websocket_manager
+from sqlalchemy import select
 
 # Define the API router
 router = APIRouter()
@@ -175,6 +181,43 @@ async def read_gear_components_gear_id(
             }
         )
         result.append(comp_read)
+
+    try:
+        gear = gear_crud.get_gear_user_by_id(token_user_id, gear_id, db)
+        gear_name = gear.nickname or f"{gear.brand or ''} {gear.model or ''}".strip() or f"Gear {gear_id}"
+        existing_stmt = select(notifications_models.Notification).where(
+            notifications_models.Notification.user_id == token_user_id,
+            notifications_models.Notification.type == notifications_constants.NotificationType.GEAR_COMPONENT_WORN,
+        )
+        existing = db.execute(existing_stmt).scalars().all()
+        notified_ids = {
+            int((n.options or {}).get("gear_component_id"))
+            for n in existing
+            if (n.options or {}).get("gear_component_id") is not None
+        }
+        ws_manager = websocket_manager.get_websocket_manager()
+        for comp in result:
+            if not comp.expected_kms or comp.expected_kms <= 0:
+                continue
+            current_km = (comp.current_distance or 0) / 1000
+            if current_km < comp.expected_kms * 0.9:
+                continue
+            if comp.id in notified_ids:
+                continue
+            percent = (current_km / comp.expected_kms) * 100
+            await notifications_utils.create_gear_component_worn_notification(
+                token_user_id,
+                gear_id,
+                gear_name,
+                comp.id,
+                comp.brand or comp.model or comp.type or f"Component {comp.id}",
+                comp.type,
+                percent,
+                ws_manager,
+                db,
+            )
+    except Exception:
+        pass
 
     return result
 

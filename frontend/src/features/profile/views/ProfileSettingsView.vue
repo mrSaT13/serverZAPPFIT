@@ -8,6 +8,7 @@ import LanguageCard from '@/features/profile/components/LanguageCard.vue'
 import DefaultGearCard from '@/features/profile/components/DefaultGearCard.vue'
 import DataTransferCard from '@/features/profile/components/DataTransferCard.vue'
 import AccentColorCard from '@/features/profile/components/AccentColorCard.vue'
+import NotificationSettingsCard from '@/features/profile/components/NotificationSettingsCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
@@ -70,6 +71,7 @@ const profile = computed(() => profileQuery.data.value ?? null)
       <AccentColorCard />
       <DefaultGearCard />
       <PrivacySettingsCard :privacy="profile.privacy" />
+      <NotificationSettingsCard />
       <DataTransferCard :user-id="profile.id" />
     </template>
   </div>

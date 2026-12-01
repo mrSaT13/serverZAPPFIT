@@ -123,6 +123,28 @@ async def create_comment(
         import core.logger as core_logger
 
         core_logger.print_to_log(f"Comment notification skipped: {err}", "warning")
+    try:
+        activity = comments_crud.activity_crud.get_activity_by_id_from_user_id_or_has_visibility(
+            activity_id, token_user_id, db
+        )
+        owner_id = None
+        if activity is not None:
+            owner_id = getattr(activity, "user_id", None)
+            if owner_id is None and isinstance(activity, dict):
+                owner_id = activity.get("user_id")
+        await notifications_utils.create_comment_mention_notifications(
+            int(owner_id) if owner_id is not None else -1,
+            token_user_id,
+            activity_id,
+            comment.id,
+            data.content,
+            ws_manager,
+            db,
+        )
+    except Exception as err:
+        import core.logger as core_logger
+
+        core_logger.print_to_log(f"Comment mention notification skipped: {err}", "warning")
     return comment
 
 

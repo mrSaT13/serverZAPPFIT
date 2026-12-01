@@ -50,6 +50,7 @@ import users.users_default_gear.router as user_default_gear_router
 import users.users_goals.router as user_goals_router
 import users.users_profile.browser_redirect_router as profile_browser_redirect_router
 import users.users_profile.router as profile_router
+import users.users_notification_settings.router as users_notification_settings_router
 import websocket.router as websocket_router
 import workouts.router as workouts_router
 from activities.activity_exercise_titles import (
@@ -270,6 +271,15 @@ router.include_router(
     tags=["profile"],
     dependencies=[
         Depends(auth_dependencies.validate_access_token_or_api_key),
+        Security(auth_dependencies.check_auth_scopes, scopes=["profile"]),
+    ],
+)
+router.include_router(
+    users_notification_settings_router.router,
+    prefix=core_config.ROOT_PATH + "/profile/notification-settings",
+    tags=["profile"],
+    dependencies=[
+        Depends(auth_dependencies.validate_access_token),
         Security(auth_dependencies.check_auth_scopes, scopes=["profile"]),
     ],
 )

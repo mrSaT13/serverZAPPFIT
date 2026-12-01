@@ -163,3 +163,24 @@ export async function uploadProfilePhoto(file: File): Promise<void> {
 export async function deleteProfilePhoto(): Promise<void> {
   await apiFetch('/profile/photo', { method: 'PUT', responseType: 'void' })
 }
+
+export interface NotificationSettings {
+  social_enabled: boolean
+  training_enabled: boolean
+  gear_enabled: boolean
+  service_enabled: boolean
+  security_enabled: boolean
+}
+
+export async function fetchNotificationSettings(signal?: AbortSignal): Promise<NotificationSettings> {
+  return apiFetch<NotificationSettings>('/profile/notification-settings', { signal })
+}
+
+export async function updateNotificationSettings(
+  data: NotificationSettings,
+): Promise<NotificationSettings> {
+  return apiFetch<NotificationSettings>('/profile/notification-settings', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  })
+}

@@ -30,6 +30,10 @@ _TITLES: dict[int, tuple[str, str]] = {
         "Новый комментарий",
         "Кто-то прокомментировал вашу активность",
     ),
+    notifications_constants.NotificationType.NEW_COMMENT_MENTION: (
+        "Упоминание в комментарии",
+        "Вас упомянули в комментарии",
+    ),
     notifications_constants.NotificationType.NEW_FOLLOWER_REQUEST: (
         "Запрос на подписку",
         "Пользователь хочет подписаться на вас",
@@ -38,9 +42,53 @@ _TITLES: dict[int, tuple[str, str]] = {
         "Подписка принята",
         "Пользователь принял вашу подписку",
     ),
+    notifications_constants.NotificationType.FOLLOWER_ACTIVITY_DIGEST: (
+        "Активность подписок",
+        "Есть новые тренировки у подписок",
+    ),
     notifications_constants.NotificationType.GARMIN_TOKEN_EXPIRED: (
         "Garmin",
         "Переподключите Garmin Connect в настройках",
+    ),
+    notifications_constants.NotificationType.PERSONAL_RECORD: (
+        "Личный рекорд",
+        "Вы установили новый личный рекорд",
+    ),
+    notifications_constants.NotificationType.GOAL_ACHIEVED: (
+        "Цель достигнута",
+        "Вы достигли цели",
+    ),
+    notifications_constants.NotificationType.PLANNED_WORKOUT_REMINDER: (
+        "Напоминание о тренировке",
+        "Скоро запланированная тренировка",
+    ),
+    notifications_constants.NotificationType.MISSED_WORKOUT: (
+        "Пропущенная тренировка",
+        "Запланированная тренировка не выполнена",
+    ),
+    notifications_constants.NotificationType.COMPETITION_PREP_REMINDER: (
+        "Подготовка к соревнованию",
+        "Напоминание о подготовке к соревнованию",
+    ),
+    notifications_constants.NotificationType.GEAR_MAINTENANCE_DUE: (
+        "Обслуживание снаряжения",
+        "Снаряжение требует обслуживания",
+    ),
+    notifications_constants.NotificationType.GEAR_COMPONENT_WORN: (
+        "Деталь изношена",
+        "Пора заменить деталь снаряжения",
+    ),
+    notifications_constants.NotificationType.BACKUP_NEEDED: (
+        "Резервная копия",
+        "Давно не создавалась резервная копия данных",
+    ),
+    notifications_constants.NotificationType.NEW_LOGIN_SESSION: (
+        "Новый вход в аккаунт",
+        "Выполнен вход с нового устройства",
+    ),
+    notifications_constants.NotificationType.SECURITY_CHANGE: (
+        "Безопасность аккаунта",
+        "Важное изменение безопасности",
     ),
     notifications_constants.NotificationType.ADMIN_NEW_SIGN_UP_APPROVAL_REQUEST: (
         "Новая заявка",
@@ -133,9 +181,47 @@ def send_push_notification(
             result["error"] = "No registered device tokens for user"
             return result
 
+        opts = options or {}
         title, body = _TITLES.get(notification_type, ("ZAPFIT", "Новое уведомление"))
-        user_name = (options or {}).get("user_name")
-        if isinstance(user_name, str) and user_name:
+        user_name = opts.get("user_name")
+        if notification_type == notifications_constants.NotificationType.GEAR_COMPONENT_WORN:
+            comp = opts.get("component_name") or opts.get("component_type") or "деталь"
+            gear = opts.get("gear_name") or "снаряжение"
+            body = f"{comp} ({gear}) — пора заменить"
+        elif notification_type == notifications_constants.NotificationType.GEAR_MAINTENANCE_DUE:
+            gear = opts.get("gear_name") or "Снаряжение"
+            body = f"{gear}: требуется обслуживание"
+        elif notification_type == notifications_constants.NotificationType.PERSONAL_RECORD:
+            body = str(opts.get("message") or body)
+        elif notification_type == notifications_constants.NotificationType.GOAL_ACHIEVED:
+            body = str(opts.get("message") or body)
+        elif notification_type == notifications_constants.NotificationType.BACKUP_NEEDED:
+            body = str(opts.get("message") or body)
+        elif notification_type == notifications_constants.NotificationType.SECURITY_CHANGE:
+            changes = {
+                "password_changed": "Пароль аккаунта был изменён",
+                "mfa_enabled": "MFA включена",
+                "mfa_disabled": "MFA отключена",
+                "api_key_created": "Создан новый API-ключ",
+                "api_key_revoked": "API-ключ отозван",
+                "api_key_deleted": "API-ключ удалён",
+            }
+            body = changes.get(str(opts.get("change_type")), body)
+        elif notification_type == notifications_constants.NotificationType.NEW_LOGIN_SESSION:
+            device = " ".join(
+                str(opts.get(k))
+                for k in ("device_type", "operating_system", "browser")
+                if opts.get(k)
+            ).strip()
+            body = f"Вход: {device}" if device else body
+        elif notification_type == notifications_constants.NotificationType.NEW_COMMENT_MENTION:
+            if isinstance(user_name, str) and user_name:
+                body = f"{user_name} упомянул(а) вас в комментарии"
+        elif notification_type == notifications_constants.NotificationType.FOLLOWER_ACTIVITY_DIGEST:
+            count = opts.get("count")
+            if isinstance(count, int) and count > 0:
+                body = f"{count} новых завершённых тренировок у подписок"
+        elif isinstance(user_name, str) and user_name:
             body = f"{user_name}: {body}"
 
         for token in tokens:

@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from users.users_goals.models import UsersGoal
     from users.users_integrations.models import UsersIntegrations
     from users.users_privacy_settings.models import UsersPrivacySettings
+    from users.users_notification_settings.models import UsersNotificationSettings
 
 
 class Users(Base):
@@ -228,6 +229,10 @@ class Users(Base):
         cascade="all, delete-orphan",
     )
     users_privacy_settings: Mapped[list["UsersPrivacySettings"]] = relationship(
+        back_populates="users",
+        cascade="all, delete-orphan",
+    )
+    users_notification_settings: Mapped[list["UsersNotificationSettings"]] = relationship(
         back_populates="users",
         cascade="all, delete-orphan",
     )

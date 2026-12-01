@@ -12,6 +12,7 @@ import garmin.activity_utils as garmin_activity_utils
 import garmin.health_utils as garmin_health_utils
 import strava.activity_utils as strava_activity_utils
 import strava.utils as strava_utils
+import notifications.utils as notifications_utils
 
 scheduler = AsyncIOScheduler()
 
@@ -134,6 +135,22 @@ def start_scheduler() -> None:
         1,
         [],
         "refresh trusted proxy hostname resolutions",
+    )
+
+    add_scheduler_job(
+        notifications_utils.send_follower_activity_digests,
+        "interval",
+        1440,
+        [],
+        "send follower activity digest notifications",
+    )
+
+    add_scheduler_job(
+        notifications_utils.send_backup_needed_notifications,
+        "interval",
+        1440,
+        [],
+        "send backup needed notifications",
     )
 
 

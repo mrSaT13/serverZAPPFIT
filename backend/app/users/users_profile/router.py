@@ -419,6 +419,18 @@ async def edit_profile_password(
         current_session_id=token_session_id,
     )
 
+    try:
+        import notifications.utils as notifications_utils
+        import websocket.manager as websocket_manager
+
+        await notifications_utils.create_security_change_notification(
+            token_user_id,
+            websocket_manager.get_websocket_manager(),
+            "password_changed",
+        )
+    except Exception:
+        pass
+
     return {"message": f"User ID {token_user_id} password updated successfully"}
 
 
@@ -884,7 +896,7 @@ async def enable_mfa(
             code is invalid; 401 if step-up verification fails.
     """
     try:
-        return identity_service.enable_mfa(
+        result = identity_service.enable_mfa(
             request=request,
             user_id=token_user_id,
             step_up_store=step_up_store,
@@ -892,6 +904,18 @@ async def enable_mfa(
         )
     except auth_mfa_setup_store.MFASecretStoreUnavailableError as err:
         _raise_mfa_secret_store_unavailable(err)
+    try:
+        import notifications.utils as notifications_utils
+        import websocket.manager as websocket_manager
+
+        await notifications_utils.create_security_change_notification(
+            token_user_id,
+            websocket_manager.get_websocket_manager(),
+            "mfa_enabled",
+        )
+    except Exception:
+        pass
+    return result
 
 
 @router.put("/mfa/disable", status_code=status.HTTP_200_OK, response_model=dict)
@@ -936,11 +960,23 @@ async def disable_mfa(
             the MFA code is invalid; 400 if MFA is not currently
             enabled.
     """
-    return identity_service.disable_mfa(
+    result = identity_service.disable_mfa(
         request=request,
         user_id=token_user_id,
         step_up_store=step_up_store,
     )
+    try:
+        import notifications.utils as notifications_utils
+        import websocket.manager as websocket_manager
+
+        await notifications_utils.create_security_change_notification(
+            token_user_id,
+            websocket_manager.get_websocket_manager(),
+            "mfa_disabled",
+        )
+    except Exception:
+        pass
+    return result
 
 
 @router.post("/mfa/verify", status_code=status.HTTP_200_OK, response_model=dict)
