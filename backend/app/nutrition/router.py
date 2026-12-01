@@ -391,3 +391,64 @@ async def ai_chat(
         core_logger.print_to_log(f"AI chat error: {e}", "error", exc=e)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e)) from e
     return nutrition_schema.AiChatReply(reply=reply, model=settings.model)
+
+
+@router.post("/ai/activity-comment", response_model=nutrition_schema.AiActivityCommentReply)
+async def ai_activity_comment(
+    payload: nutrition_schema.AiActivityCommentRequest,
+    _check_scopes: Annotated[Callable, Security(auth_dependencies.check_auth_scopes, scopes=["nutrition:read"])],
+    db: Annotated[Session, Depends(core_database.get_db)],
+) -> nutrition_schema.AiActivityCommentReply:
+    """Generate a short AI comment for an activity snapshot using server AI settings."""
+    settings = nutrition_ai.get_ai_settings(db)
+    if not settings.configured:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="AI assistant is not configured.",
+        )
+
+    lines = ["Activity snapshot:"]
+    if payload.activity_name:
+        lines.append(f"Name: {payload.activity_name}")
+    if payload.activity_type:
+        lines.append(f"Type: {payload.activity_type}")
+    if payload.distance_km is not None:
+        lines.append(f"Distance: {payload.distance_km:.2f} km")
+    if payload.duration_min is not None:
+        lines.append(f"Duration: {payload.duration_min:.1f} min")
+    if payload.avg_pace_min_km is not None:
+        lines.append(f"Avg pace: {payload.avg_pace_min_km:.2f} min/km")
+    if payload.avg_speed_kmh is not None:
+        lines.append(f"Avg speed: {payload.avg_speed_kmh:.2f} km/h")
+    if payload.avg_hr is not None:
+        lines.append(f"Avg HR: {payload.avg_hr} bpm")
+    if payload.max_hr is not None:
+        lines.append(f"Max HR: {payload.max_hr} bpm")
+    if payload.total_ascent_m is not None:
+        lines.append(f"Ascent: {payload.total_ascent_m:.0f} m")
+    if payload.total_descent_m is not None:
+        lines.append(f"Descent: {payload.total_descent_m:.0f} m")
+    if payload.tss is not None:
+        lines.append(f"TSS: {payload.tss:.1f}")
+    if payload.calories is not None:
+        lines.append(f"Calories: {payload.calories} kcal")
+
+    lang = (payload.language or "ru").strip() or "ru"
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are a friendly fitness coach. Write a short, motivating comment about the workout. "
+                "2-3 sentences, no emojis, practical, no medical diagnosis. "
+                f"Reply in language: {lang}."
+            ),
+        },
+        {"role": "user", "content": "\n".join(lines)},
+    ]
+    try:
+        reply = await nutrition_ai.chat_completion(
+            settings.base_url, settings.api_key, settings.model, messages, timeout=30.0
+        )
+    except nutrition_ai.AiAssistantError as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e)) from e
+    return nutrition_schema.AiActivityCommentReply(reply=reply, model=settings.model)

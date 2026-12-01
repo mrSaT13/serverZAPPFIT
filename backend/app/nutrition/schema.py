@@ -147,3 +147,26 @@ class AiStatusRead(BaseModel):
     enabled: bool = False
     configured: bool = False
     model: StrictStr | None = None
+
+
+class AiActivityCommentRequest(BaseModel):
+    """Compact activity snapshot for server-side AI comment generation."""
+
+    activity_name: StrictStr | None = Field(default=None, max_length=200)
+    activity_type: StrictStr | None = Field(default=None, max_length=100)
+    distance_km: float | None = None
+    duration_min: float | None = None
+    avg_pace_min_km: float | None = None
+    avg_speed_kmh: float | None = None
+    avg_hr: int | None = None
+    max_hr: int | None = None
+    total_ascent_m: float | None = None
+    total_descent_m: float | None = None
+    tss: float | None = None
+    calories: int | None = None
+    language: StrictStr | None = Field(default="ru", max_length=35)
+
+
+class AiActivityCommentReply(BaseModel):
+    reply: StrictStr
+    model: StrictStr | None = None
