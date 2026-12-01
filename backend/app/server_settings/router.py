@@ -216,12 +216,12 @@ async def test_ai_provider(
 
     stored = nutrition_ai.get_ai_settings(db)
     base_url = payload.ai_base_url or stored.base_url
-    api_key = payload.ai_api_key or stored.api_key
+    api_key = payload.ai_api_key if payload.ai_api_key is not None else stored.api_key
     model = payload.ai_model or stored.model
-    if not (base_url and api_key and model):
+    if not (base_url and model):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="AI provider is incomplete: base URL, model and API key are all required.",
+            detail="AI provider is incomplete: base URL and model are required.",
         )
     try:
         reply = await nutrition_ai.chat_completion(

@@ -51,6 +51,18 @@ const CUSTOM_TEMPLATE = 'custom'
 /** Placeholders every valid tile URL template must contain. */
 const TILE_PLACEHOLDERS = ['{z}', '{x}', '{y}'] as const
 
+const AI_PROVIDER_PRESETS = [
+  { id: 'lmstudio', label: 'LM Studio (локально)', baseUrl: 'http://localhost:1234/v1', model: '', needsKey: false },
+  { id: 'ollama', label: 'Ollama (локально)', baseUrl: 'http://localhost:11434/v1', model: '', needsKey: false },
+  { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', needsKey: true },
+  { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini', needsKey: true },
+  { id: 'groq', label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', needsKey: true },
+  { id: 'mistral', label: 'Mistral', baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-small-latest', needsKey: true },
+  { id: 'deepseek', label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', needsKey: true },
+  { id: 'together', label: 'Together AI', baseUrl: 'https://api.together.xyz/v1', model: 'meta-llama/Llama-3.3-70B-Instruct-Turbo', needsKey: true },
+  { id: 'custom', label: 'Другой (OpenAI-compatible)', baseUrl: '', model: '', needsKey: true },
+] as const
+
 /**
  * Projects the loaded settings onto the form-editable subset. `id` and
  * `loginPhotoSet` are intentionally excluded: they round-trip from the freshest
@@ -216,6 +228,21 @@ watch(selectedTemplate, (templateId) => {
   values.tileserverAttribution = template.attribution
   values.tileserverApiKey = null
   values.mapBackgroundColor = template.mapBackgroundColor
+})
+
+function detectAiProvider(baseUrl: string | null | undefined): string {
+  const normalized = (baseUrl ?? '').trim().replace(/\/+$/, '').toLowerCase()
+  const preset = AI_PROVIDER_PRESETS.find((p) => p.baseUrl && normalized === p.baseUrl.replace(/\/+$/, '').toLowerCase())
+  return preset?.id ?? (normalized ? 'custom' : 'lmstudio')
+}
+
+const selectedAiProvider = ref(detectAiProvider(props.settings.aiBaseUrl))
+watch(selectedAiProvider, (id) => {
+  const preset = AI_PROVIDER_PRESETS.find((p) => p.id === id)
+  if (!preset || id === 'custom') return
+  values.aiBaseUrl = preset.baseUrl
+  if (preset.model) values.aiModel = preset.model
+  if (!preset.needsKey) values.aiApiKey = null
 })
 </script>
 
@@ -594,6 +621,19 @@ watch(selectedTemplate, (templateId) => {
         {{ t('settings.server.ai.enabled') }}
       </Switch>
 
+      <FormField label="Провайдер">
+        <template #default="{ fieldId }">
+          <select
+            :id="fieldId"
+            v-model="selectedAiProvider"
+            class="flex h-10 w-full rounded-input border border-input bg-background px-3 py-2 text-sm"
+            :disabled="isSubmitting"
+          >
+            <option v-for="p in AI_PROVIDER_PRESETS" :key="p.id" :value="p.id">{{ p.label }}</option>
+          </select>
+        </template>
+      </FormField>
+
       <FormField :label="t('settings.server.ai.baseUrl')">
         <template #default="{ fieldId }">
           <Input
@@ -633,6 +673,7 @@ watch(selectedTemplate, (templateId) => {
             :disabled="isSubmitting"
             @update:model-value="values.aiApiKey = String($event) || null"
           />
+          <p class="text-xs text-muted-foreground mt-1">Для LM Studio и Ollama ключ обычно не нужен — оставьте пустым.</p>
         </template>
       </FormField>
 

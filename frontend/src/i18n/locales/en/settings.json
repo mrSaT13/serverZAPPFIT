@@ -379,11 +379,11 @@
     "ai": {
       "title": "AI assistant",
       "subtitle": "Nutrition AI assistant for all users (chat on the Nutrition page)",
-      "info": "Any OpenAI-compatible provider works (OpenAI, OpenRouter, Ollama, vLLM). The base URL should include the version segment (e.g. https://api.openai.com/v1). Leave the key blank to keep the current one; the key is stored encrypted.",
+      "info": "Any OpenAI-compatible provider works: LM Studio, Ollama, OpenAI, OpenRouter, Groq, Mistral, DeepSeek, Together, etc. LM Studio/Ollama usually don't need an API key. The base URL should include /v1 (e.g. http://localhost:1234/v1). The key is stored encrypted.",
       "enabled": "Enable the AI assistant",
       "baseUrl": "API base URL",
       "model": "Model",
-      "apiKey": "API key",
+      "apiKey": "API key (optional for local)",
       "testTitle": "Test the provider with a tiny chat request",
       "testSend": "Test connection",
       "testSuccess": "AI provider connection OK",

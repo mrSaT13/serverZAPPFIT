@@ -66,7 +66,7 @@ class AiSettings:
 
     @property
     def configured(self) -> bool:
-        return bool(self.enabled and self.base_url and self.model and self.api_key)
+        return bool(self.enabled and self.base_url and self.model)
 
 
 def get_ai_settings(db: Session) -> AiSettings:
@@ -91,7 +91,7 @@ def get_ai_settings(db: Session) -> AiSettings:
 
 async def chat_completion(
     base_url: str,
-    api_key: str,
+    api_key: str | None,
     model: str,
     messages: list[dict[str, str]],
     timeout: float = HTTP_TIMEOUT,
@@ -99,7 +99,9 @@ async def chat_completion(
     """Call an OpenAI-compatible /chat/completions endpoint and return the reply text."""
     url = base_url.rstrip("/") + "/chat/completions"
     payload = {"model": model, "messages": messages, "stream": False}
-    headers = {"Authorization": f"Bearer {api_key}"}
+    headers: dict[str, str] = {}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
             response = await client.post(url, json=payload, headers=headers)
