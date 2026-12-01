@@ -104,18 +104,34 @@ def send_push_notification(
     options: dict[str, Any] | None,
     notification_id: int,
     db: Session | None = None,
-) -> None:
+) -> dict[str, Any]:
     """Best-effort FCM delivery. Never raises into the notification flow."""
     own_db = db is None
     session = db if db is not None else core_database.SessionLocal()
+    result: dict[str, Any] = {
+        "configured": False,
+        "tokens": 0,
+        "sent": 0,
+        "failed": 0,
+        "error": None,
+    }
     try:
         messaging = _get_messaging(session)
         if messaging is None:
-            return
+            result["configured"] = _credentials_dict(session) is not None
+            result["error"] = (
+                "Firebase credentials missing or invalid"
+                if not result["configured"]
+                else "Firebase init failed"
+            )
+            return result
+        result["configured"] = True
 
         tokens = push_crud.get_user_tokens(user_id, session)
+        result["tokens"] = len(tokens)
         if not tokens:
-            return
+            result["error"] = "No registered device tokens for user"
+            return result
 
         title, body = _TITLES.get(notification_type, ("ZAPFIT", "Новое уведомление"))
         user_name = (options or {}).get("user_name")
@@ -134,14 +150,19 @@ def send_push_notification(
                         token=token,
                     )
                 )
+                result["sent"] += 1
             except Exception as err:
                 name = type(err).__name__
                 if name in {"UnregisteredError", "NotFoundError"}:
                     push_crud.delete_invalid_token(token, session)
                 else:
                     core_logger.print_to_log(f"FCM send failed: {err}", "error")
+                    result["failed"] += 1
+                    result["error"] = str(err)
     except Exception as err:
         core_logger.print_to_log(f"FCM push skipped: {err}", "error")
+        result["error"] = str(err)
     finally:
         if own_db:
             session.close()
+    return result

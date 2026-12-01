@@ -366,10 +366,17 @@ export async function savePushCredentials(credentialsJson: string): Promise<void
   })
 }
 
+export interface PushTestResult {
+  configured: boolean
+  tokens: number
+  sent: number
+  failed: number
+  error: string | null
+}
+
 /** Send a test FCM push to the signed-in user's registered devices. */
-export async function sendTestPush(): Promise<void> {
-  await apiFetch('/profile/push/test', {
+export async function sendTestPush(): Promise<PushTestResult> {
+  return apiFetch<PushTestResult>('/profile/push/test', {
     method: 'POST',
-    responseType: 'void',
   })
 }

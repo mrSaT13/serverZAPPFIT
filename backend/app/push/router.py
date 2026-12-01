@@ -1,5 +1,6 @@
 """Push token registration and Firebase credential endpoints."""
 
+import json
 from collections.abc import Callable
 from typing import Annotated
 
@@ -40,10 +41,10 @@ async def remove_push_token(
 async def send_test_push(
     token_user_id: Annotated[int, Depends(auth_dependencies.get_user_id_from_auth)],
     db: Annotated[Session, Depends(core_database.get_db)],
-) -> dict[str, bool]:
+) -> dict[str, object]:
     """Send a test push to every registered device of the current user."""
     try:
-        push_utils.send_push_notification(
+        result = push_utils.send_push_notification(
             token_user_id,
             0,
             {},
@@ -55,7 +56,7 @@ async def send_test_push(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Push failed: {err}",
         ) from err
-    return {"sent": True}
+    return result
 
 
 @router.get("/credentials/status", response_model=push_schema.PushCredentialStatus)
@@ -84,6 +85,29 @@ async def put_credentials(
     db: Annotated[Session, Depends(core_database.get_db)],
 ) -> None:
     """Store the encrypted service account. The plaintext is never returned."""
+    try:
+        parsed = json.loads(data.credentials_json)
+    except json.JSONDecodeError as err:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="credentials_json must be valid JSON",
+        ) from err
+    if not isinstance(parsed, dict) or parsed.get("type") != "service_account":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail='Firebase service account JSON must have "type": "service_account"',
+        )
+    missing = [
+        key
+        for key in ("project_id", "private_key", "client_email")
+        if not parsed.get(key)
+    ]
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Service account JSON missing fields: {', '.join(missing)}",
+        )
+
     encrypted = core_cryptography.encrypt_token_fernet(data.credentials_json)
     if encrypted is None:
         raise HTTPException(
@@ -91,6 +115,7 @@ async def put_credentials(
             detail="Could not encrypt credentials",
         )
     push_crud.save_credential(encrypted, db)
+    push_utils._firebase_app = None
 
 
 @router.delete("/credentials", status_code=status.HTTP_204_NO_CONTENT)

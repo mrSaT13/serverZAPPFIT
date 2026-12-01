@@ -9,6 +9,7 @@ import {
   fetchPushCredentialStatus,
   savePushCredentials,
   sendTestPush,
+  type PushTestResult,
 } from '@/features/security/services/security'
 
 const isAdmin = useIsAdmin()
@@ -49,8 +50,16 @@ async function save(): Promise<void> {
 async function test(): Promise<void> {
   testing.value = true
   try {
-    await sendTestPush()
-    toasts.success('Тестовое уведомление отправлено')
+    const result: PushTestResult = await sendTestPush()
+    if (!result.configured) {
+      toasts.error('Firebase не настроен: ' + (result.error || 'нет ключа/ошибка инициализации'))
+    } else if (result.tokens === 0) {
+      toasts.error('Нет зарегистрированных устройств (откройте приложение и войдите)')
+    } else if (result.sent > 0) {
+      toasts.success(`Отправлено: ${result.sent}` + (result.failed ? `, ошибок: ${result.failed}` : ''))
+    } else {
+      toasts.error('Не отправлено: ' + (result.error || 'неизвестная ошибка'))
+    }
   } catch {
     toasts.error('Не удалось отправить тестовое уведомление')
   } finally {
