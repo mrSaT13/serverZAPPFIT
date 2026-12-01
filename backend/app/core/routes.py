@@ -37,6 +37,7 @@ import health.health_targets.router as health_targets_router
 import health.health_water.router as health_water_router
 import health.health_weight.router as health_weight_router
 import health.router as health_router
+import mobile_backup.router as mobile_backup_router
 import notifications.router as notifications_router
 import nutrition.router as nutrition_router
 import server_settings.public_router as server_settings_public_router
@@ -305,6 +306,15 @@ router.include_router(
 router.include_router(
     user_goals_router.router,
     prefix=core_config.ROOT_PATH + "/profile/goals",
+    tags=["profile"],
+    dependencies=[
+        Depends(auth_dependencies.validate_access_token_or_api_key),
+        Security(auth_dependencies.check_auth_scopes, scopes=["profile"]),
+    ],
+)
+router.include_router(
+    mobile_backup_router.router,
+    prefix=core_config.ROOT_PATH + "/profile/mobile-backup",
     tags=["profile"],
     dependencies=[
         Depends(auth_dependencies.validate_access_token_or_api_key),
