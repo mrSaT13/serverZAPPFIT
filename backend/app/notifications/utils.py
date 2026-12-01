@@ -71,6 +71,21 @@ async def _create_and_notify(
         "notification_id": notification.id,
     }
     await websocket_utils.notify_frontend(notify_user_id, ws_manager, json_data)
+
+    # Best-effort FCM push (no-op when no credentials/tokens configured).
+    try:
+        import push.utils as push_utils
+
+        push_utils.send_push_notification(
+            notify_user_id,
+            int(notification_data.type or 0),
+            dict(notification_data.options or {}),
+            notification.id,
+            db,
+        )
+    except Exception as err:
+        core_logger.print_to_log(f"Push hook skipped: {err}", "error")
+
     return notification
 
 

@@ -1,0 +1,147 @@
+"""FCM push delivery helpers.
+
+Firebase Admin SDK is imported lazily so the server still starts when no
+credentials have been configured yet.
+"""
+
+import json
+import os
+from typing import Any
+
+import core.cryptography as core_cryptography
+import core.database as core_database
+import core.logger as core_logger
+import notifications.constants as notifications_constants
+import push.crud as push_crud
+from sqlalchemy.orm import Session
+
+_firebase_app: Any = None
+
+_TITLES: dict[int, tuple[str, str]] = {
+    notifications_constants.NotificationType.NEW_ACTIVITY: (
+        "Новая активность",
+        "Новая тренировка добавлена в ленту",
+    ),
+    notifications_constants.NotificationType.DUPLICATE_ACTIVITY: (
+        "Дубликат активности",
+        "Обнаружен дубликат тренировки",
+    ),
+    notifications_constants.NotificationType.NEW_COMMENT: (
+        "Новый комментарий",
+        "Кто-то прокомментировал вашу активность",
+    ),
+    notifications_constants.NotificationType.NEW_FOLLOWER_REQUEST: (
+        "Запрос на подписку",
+        "Пользователь хочет подписаться на вас",
+    ),
+    notifications_constants.NotificationType.NEW_FOLLOWER_REQUEST_ACCEPTED: (
+        "Подписка принята",
+        "Пользователь принял вашу подписку",
+    ),
+    notifications_constants.NotificationType.GARMIN_TOKEN_EXPIRED: (
+        "Garmin",
+        "Переподключите Garmin Connect в настройках",
+    ),
+    notifications_constants.NotificationType.ADMIN_NEW_SIGN_UP_APPROVAL_REQUEST: (
+        "Новая заявка",
+        "Заявка на регистрацию ожидает подтверждения",
+    ),
+}
+
+
+def _credentials_dict(db: Session) -> dict[str, Any] | None:
+    env_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON")
+    if env_json:
+        try:
+            return json.loads(env_json)
+        except json.JSONDecodeError:
+            core_logger.print_to_log("Invalid FIREBASE_SERVICE_ACCOUNT_JSON", "error")
+            return None
+
+    row = push_crud.get_credential(db)
+    if row is None:
+        return None
+    plaintext = core_cryptography.decrypt_token_fernet(row.ciphertext)
+    if not plaintext:
+        return None
+    try:
+        return json.loads(plaintext)
+    except json.JSONDecodeError:
+        return None
+
+
+def _get_messaging(db: Session) -> Any:
+    global _firebase_app
+    if _firebase_app is not None:
+        import firebase_admin.messaging as firebase_messaging
+
+        return firebase_messaging
+
+    credentials_data = _credentials_dict(db)
+    if credentials_data is None:
+        return None
+
+    try:
+        import firebase_admin
+        import firebase_admin.credentials as firebase_credentials
+        import firebase_admin.messaging as firebase_messaging
+    except ImportError:
+        core_logger.print_to_log("firebase-admin is not installed", "error")
+        return None
+
+    try:
+        cred = firebase_credentials.Certificate(credentials_data)
+        _firebase_app = firebase_admin.initialize_app(cred)
+    except Exception as err:
+        core_logger.print_to_log(f"Firebase init failed: {err}", "error")
+        return None
+    return firebase_messaging
+
+
+def send_push_notification(
+    user_id: int,
+    notification_type: int,
+    options: dict[str, Any] | None,
+    notification_id: int,
+    db: Session | None = None,
+) -> None:
+    """Best-effort FCM delivery. Never raises into the notification flow."""
+    own_db = db is None
+    session = db if db is not None else core_database.SessionLocal()
+    try:
+        messaging = _get_messaging(session)
+        if messaging is None:
+            return
+
+        tokens = push_crud.get_user_tokens(user_id, session)
+        if not tokens:
+            return
+
+        title, body = _TITLES.get(notification_type, ("ZAPFIT", "Новое уведомление"))
+        user_name = (options or {}).get("user_name")
+        if isinstance(user_name, str) and user_name:
+            body = f"{user_name}: {body}"
+
+        for token in tokens:
+            try:
+                messaging.send(
+                    messaging.Message(
+                        notification=messaging.Notification(title=title, body=body),
+                        data={
+                            "notificationId": str(notification_id),
+                            "type": str(notification_type),
+                        },
+                        token=token,
+                    )
+                )
+            except Exception as err:
+                name = type(err).__name__
+                if name in {"UnregisteredError", "NotFoundError"}:
+                    push_crud.delete_invalid_token(token, session)
+                else:
+                    core_logger.print_to_log(f"FCM send failed: {err}", "error")
+    except Exception as err:
+        core_logger.print_to_log(f"FCM push skipped: {err}", "error")
+    finally:
+        if own_db:
+            session.close()

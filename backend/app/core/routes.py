@@ -40,6 +40,7 @@ import health.router as health_router
 import mobile_backup.router as mobile_backup_router
 import notifications.router as notifications_router
 import nutrition.router as nutrition_router
+import push.router as push_router
 import server_settings.public_router as server_settings_public_router
 import server_settings.router as server_settings_router
 import strava.router as strava_router
@@ -320,6 +321,12 @@ router.include_router(
         Depends(auth_dependencies.validate_access_token_or_api_key),
         Security(auth_dependencies.check_auth_scopes, scopes=["profile"]),
     ],
+)
+router.include_router(
+    push_router.router,
+    prefix=core_config.ROOT_PATH + "/profile/push",
+    tags=["push"],
+    dependencies=[Depends(auth_dependencies.validate_access_token)],
 )
 router.include_router(
     auth_api_keys_router.router,
