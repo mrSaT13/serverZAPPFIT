@@ -349,3 +349,27 @@ export async function deleteApiKey(id: string): Promise<void> {
     responseType: 'void',
   })
 }
+
+/** Whether the server has a Firebase service-account key configured. */
+export async function fetchPushCredentialStatus(
+  signal?: AbortSignal,
+): Promise<{ configured: boolean; updated_at: string | null }> {
+  return apiFetch('/profile/push/credentials/status', { signal })
+}
+
+/** Write-only: the saved key is never returned to the browser. */
+export async function savePushCredentials(credentialsJson: string): Promise<void> {
+  await apiFetch('/profile/push/credentials', {
+    method: 'PUT',
+    body: JSON.stringify({ credentials_json: credentialsJson }),
+    responseType: 'void',
+  })
+}
+
+/** Send a test FCM push to the signed-in user's registered devices. */
+export async function sendTestPush(): Promise<void> {
+  await apiFetch('/profile/push/test', {
+    method: 'POST',
+    responseType: 'void',
+  })
+}
