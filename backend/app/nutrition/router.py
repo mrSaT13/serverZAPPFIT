@@ -447,7 +447,7 @@ async def ai_activity_comment(
     ]
     try:
         reply = await nutrition_ai.chat_completion(
-            settings.base_url, settings.api_key, settings.model, messages, timeout=30.0
+            settings.base_url, settings.api_key, settings.model, messages, timeout=120.0
         )
     except nutrition_ai.AiAssistantError as e:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e)) from e
