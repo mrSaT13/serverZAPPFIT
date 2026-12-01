@@ -3,7 +3,7 @@
 from datetime import date as date_type
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String
+from sqlalchemy import Float, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.database import Base
@@ -156,6 +156,52 @@ class Users(Base):
     max_heart_rate: Mapped[int | None] = mapped_column(
         nullable=True,
         comment="User maximum heart rate (bpm)",
+    )
+    weight: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
+        comment="User weight in kilograms",
+    )
+    resting_heart_rate: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="User resting heart rate (bpm)",
+    )
+    ftp: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="User functional threshold power (watts)",
+    )
+    vo2max: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
+        comment="User VO2max estimate",
+    )
+    waist_cm: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
+        comment="User waist circumference in centimeters",
+    )
+    hip_cm: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
+        comment="User hip circumference in centimeters",
+    )
+    neck_cm: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
+        comment="User neck circumference in centimeters",
+    )
+    systolic_bp: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="User systolic blood pressure (mmHg)",
+    )
+    diastolic_bp: Mapped[int | None] = mapped_column(
+        nullable=True,
+        comment="User diastolic blood pressure (mmHg)",
+    )
+    hrv_rmssd: Mapped[float | None] = mapped_column(
+        Float,
+        nullable=True,
+        comment="User HRV RMSSD in milliseconds",
     )
     access_type: Mapped[str] = mapped_column(
         String(20),

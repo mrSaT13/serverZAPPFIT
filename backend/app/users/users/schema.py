@@ -242,6 +242,16 @@ class UsersBase(BaseModel):
         le=250,
         description="Maximum heart rate in bpm",
     )
+    weight: float | None = Field(default=None, ge=20, le=500, description="Weight in kilograms")
+    resting_heart_rate: StrictInt | None = Field(default=None, ge=20, le=150, description="Resting heart rate in bpm")
+    ftp: StrictInt | None = Field(default=None, ge=0, le=1000, description="Functional threshold power in watts")
+    vo2max: float | None = Field(default=None, ge=0, le=120, description="VO2max estimate")
+    waist_cm: float | None = Field(default=None, ge=20, le=300, description="Waist circumference in centimeters")
+    hip_cm: float | None = Field(default=None, ge=20, le=300, description="Hip circumference in centimeters")
+    neck_cm: float | None = Field(default=None, ge=10, le=100, description="Neck circumference in centimeters")
+    systolic_bp: StrictInt | None = Field(default=None, ge=50, le=300, description="Systolic blood pressure in mmHg")
+    diastolic_bp: StrictInt | None = Field(default=None, ge=30, le=200, description="Diastolic blood pressure in mmHg")
+    hrv_rmssd: float | None = Field(default=None, ge=0, le=500, description="HRV RMSSD in milliseconds")
     first_day_of_week: WeekDay = Field(
         default=WeekDay.MONDAY,
         description="First day of the week",
@@ -609,6 +619,16 @@ class ProfileUpdate(BaseModel):
     units: server_settings_schema.Units | None = None
     height: StrictInt | None = Field(default=None, ge=1, le=300)
     max_heart_rate: StrictInt | None = Field(default=None, ge=30, le=250)
+    weight: float | None = Field(default=None, ge=20, le=500)
+    resting_heart_rate: StrictInt | None = Field(default=None, ge=20, le=150)
+    ftp: StrictInt | None = Field(default=None, ge=0, le=1000)
+    vo2max: float | None = Field(default=None, ge=0, le=120)
+    waist_cm: float | None = Field(default=None, ge=20, le=300)
+    hip_cm: float | None = Field(default=None, ge=20, le=300)
+    neck_cm: float | None = Field(default=None, ge=10, le=100)
+    systolic_bp: StrictInt | None = Field(default=None, ge=50, le=300)
+    diastolic_bp: StrictInt | None = Field(default=None, ge=30, le=200)
+    hrv_rmssd: float | None = Field(default=None, ge=0, le=500)
     first_day_of_week: WeekDay | None = None
     currency: server_settings_schema.Currency | None = None
     theme: UsersTheme | None = None
