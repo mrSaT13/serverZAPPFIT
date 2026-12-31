@@ -21,6 +21,7 @@ import auth.password_reset_tokens.router as password_reset_tokens_router
 import auth.router as auth_router
 import auth.sessions.router as auth_sessions_router
 import auth.sign_up_tokens.router as sign_up_tokens_router
+import coach.router as coach_router
 import competitions.router as competitions_router
 import core.config as core_config
 import core.router as core_router
@@ -48,9 +49,9 @@ import users.users.public_router as users_public_router
 import users.users.router as users_router
 import users.users_default_gear.router as user_default_gear_router
 import users.users_goals.router as user_goals_router
+import users.users_notification_settings.router as users_notification_settings_router
 import users.users_profile.browser_redirect_router as profile_browser_redirect_router
 import users.users_profile.router as profile_router
-import users.users_notification_settings.router as users_notification_settings_router
 import websocket.router as websocket_router
 import workouts.router as workouts_router
 from activities.activity_exercise_titles import (
@@ -144,6 +145,12 @@ router.include_router(
     competitions_router.router,
     prefix=core_config.ROOT_PATH + "/competitions",
     tags=["competitions"],
+    dependencies=[Depends(auth_dependencies.validate_access_token_or_api_key)],
+)
+router.include_router(
+    coach_router.router,
+    prefix=core_config.ROOT_PATH + "/coach",
+    tags=["coach"],
     dependencies=[Depends(auth_dependencies.validate_access_token_or_api_key)],
 )
 router.include_router(

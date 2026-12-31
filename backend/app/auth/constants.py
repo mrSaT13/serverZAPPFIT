@@ -71,6 +71,10 @@ WORKOUTS_SCOPE: Final[tuple[str, ...]] = (
     "workouts:read",
     "workouts:write",
 )
+COACH_SCOPE: Final[tuple[str, ...]] = (
+    "coach:read",
+    "coach:write",
+)
 COMPETITIONS_SCOPE: Final[tuple[str, ...]] = (
     "competitions:read",
     "competitions:write",
@@ -104,6 +108,8 @@ SCOPE_DICT: Final[dict[str, str]] = {
     "nutrition:write": "Write privileges over the nutrition diary",
     "workouts:read": "Read privileges over strength workouts",
     "workouts:write": "Write privileges over strength workouts",
+    "coach:read": "Read privileges over the coach recommendations and guided sessions",
+    "coach:write": "Write privileges over coach feedback, guided sessions and voice logging",
     "competitions:read": "Read privileges over competitions",
     "competitions:write": "Write privileges over competitions",
     "notifications:read": "Read privileges over notifications",
@@ -122,6 +128,7 @@ REGULAR_ACCESS_SCOPE: Final[tuple[str, ...]] = (
     + HEALTH_SCOPE
     + NUTRITION_SCOPE
     + WORKOUTS_SCOPE
+    + COACH_SCOPE
     + COMPETITIONS_SCOPE
     + NOTIFICATIONS_REGULAR_SCOPE
     + SERVER_SETTINGS_REGULAR_SCOPE
