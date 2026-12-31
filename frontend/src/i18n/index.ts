@@ -19,6 +19,7 @@ import enSummary from './locales/en/summary.json'
 import enHealth from './locales/en/health.json'
 import enWorkouts from './locales/en/workouts.json'
 import enSetup from './locales/en/setup.json'
+import enCoach from './locales/en/coach.json'
 
 /**
  * English message set, assembled from one file per feature namespace. The
@@ -44,6 +45,7 @@ const en = {
   health: enHealth,
   workouts: enWorkouts,
   setup: enSetup,
+  coach: enCoach,
 }
 
 /**

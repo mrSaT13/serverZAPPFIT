@@ -8,6 +8,7 @@ import HomeProfileCard from '@/features/home/components/HomeProfileCard.vue'
 import UserDistanceStats from '@/features/home/components/UserDistanceStats.vue'
 import UserGoalResults from '@/features/home/components/UserGoalResults.vue'
 import TrainingMetricsCard from '@/features/training/components/TrainingMetricsCard.vue'
+import CoachTodayCard from '@/features/coach/components/CoachTodayCard.vue'
 import HomeActivityCard from '@/features/home/components/HomeActivityCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -159,6 +160,11 @@ function onRefresh(): void {
 
 <template>
   <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
+    <!-- Coach of the day: readiness + today's workout + nutrition summary. -->
+    <div class="lg:col-span-12">
+      <CoachTodayCard />
+    </div>
+
     <!-- Left sidebar -->
     <aside class="flex flex-col gap-3 lg:col-span-3">
       <!-- Profile (photo + username) вЂ” hidden on small screens. -->

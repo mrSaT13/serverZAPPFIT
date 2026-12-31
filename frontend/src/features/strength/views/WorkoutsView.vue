@@ -2,7 +2,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CalendarDays, Dumbbell, History, Plus, TrendingUp, Trophy, Upload } from '@lucide/vue'
+import { useRoute } from 'vue-router'
+import {
+  CalendarDays,
+  Dumbbell,
+  HeartPulse,
+  History,
+  Plus,
+  Sparkles,
+  TrendingUp,
+  Trophy,
+  Upload,
+} from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 
 import { Button } from '@/components/ui/button'
@@ -19,6 +30,8 @@ import PreparationPanel from '@/features/strength/components/PreparationPanel.vu
 import ImportWgerDialog from '@/features/strength/components/ImportWgerDialog.vue'
 import WorkoutWeeklyChart from '@/features/strength/components/WorkoutWeeklyChart.vue'
 import ExerciseProgressChart from '@/features/strength/components/ExerciseProgressChart.vue'
+import GuidedWorkout from '@/features/coach/components/GuidedWorkout.vue'
+import IndoorActivity from '@/features/coach/components/IndoorActivity.vue'
 import {
   createPlan,
   deletePlan,
@@ -37,8 +50,11 @@ import { queryKeys } from '@/services/queryKeys'
 
 const { t } = useI18n()
 const toasts = useToasts()
+const route = useRoute()
 
-const section = ref<'plans' | 'history' | 'charts' | 'progress' | 'calendar' | 'preparation'>('plans')
+type Section = 'plans' | 'history' | 'charts' | 'progress' | 'calendar' | 'preparation' | 'coach'
+const section = ref<Section>(route.query.coach ? 'coach' : 'plans')
+const coachMode = ref<'strength' | 'cardio'>('strength')
 const planDialogOpen = ref(false)
 const editingPlan = ref<WorkoutPlan | null>(null)
 const sessionDialogOpen = ref(false)
@@ -165,14 +181,23 @@ function planDays(plan: WorkoutPlan): string[] {
     <!-- section switch -->
     <div class="flex gap-2 overflow-x-auto pb-1">
       <Button
-        v-for="s in ['plans', 'history', 'charts', 'progress', 'calendar', 'preparation'] as const"
+        v-for="s in [
+          'plans',
+          'coach',
+          'history',
+          'charts',
+          'progress',
+          'calendar',
+          'preparation',
+        ] as const"
         :key="s"
         size="sm"
         class="shrink-0"
         :variant="section === s ? 'secondary' : 'ghost'"
         @click="section = s"
       >
-        <History v-if="s === 'history'" class="size-4" />
+        <Sparkles v-if="s === 'coach'" class="size-4" />
+        <History v-else-if="s === 'history'" class="size-4" />
         <TrendingUp v-else-if="s === 'progress'" class="size-4" />
         <CalendarDays v-else-if="s === 'calendar'" class="size-4" />
         <Trophy v-else-if="s === 'preparation'" class="size-4" />
@@ -290,7 +315,11 @@ function planDays(plan: WorkoutPlan): string[] {
         :sessions="sessions"
         :competitions="competitionsQuery.data.value ?? []"
         :schedule="scheduleQuery.data.value ?? []"
-        :is-loading="sessionsQuery.isPending.value || competitionsQuery.isPending.value || scheduleQuery.isPending.value"
+        :is-loading="
+          sessionsQuery.isPending.value ||
+          competitionsQuery.isPending.value ||
+          scheduleQuery.isPending.value
+        "
         @log-session="openSession(null)"
       />
     </template>
@@ -336,6 +365,33 @@ function planDays(plan: WorkoutPlan): string[] {
         :title="t('workouts.progressEmpty.title')"
         :description="t('workouts.progressEmpty.description')"
       />
+    </template>
+
+    <!-- COACH: guided strength session + indoor cardio timer -->
+    <template v-else-if="section === 'coach'">
+      <div class="flex gap-2">
+        <Button
+          size="sm"
+          :variant="coachMode === 'strength' ? 'secondary' : 'ghost'"
+          class="gap-1.5"
+          @click="coachMode = 'strength'"
+        >
+          <Dumbbell class="size-4" />
+          {{ t('coach.tabs.workout') }}
+        </Button>
+        <Button
+          size="sm"
+          :variant="coachMode === 'cardio' ? 'secondary' : 'ghost'"
+          class="gap-1.5"
+          @click="coachMode = 'cardio'"
+        >
+          <HeartPulse class="size-4" />
+          {{ t('coach.tabs.cardio') }}
+        </Button>
+      </div>
+
+      <GuidedWorkout v-if="coachMode === 'strength'" />
+      <IndoorActivity v-else />
     </template>
 
     <PlanDialog v-model:open="planDialogOpen" :plan="editingPlan" @saved="savePlan" />

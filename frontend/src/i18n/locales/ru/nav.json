@@ -19,5 +19,6 @@
   "updateAvailable": "Доступно обновление",
   "updateAvailableTitle": "Доступна версия {version}",
   "updateViewRelease": "Смотреть примечания к релизу",
-  "workouts": "Тренировки"
+  "workouts": "Тренировки",
+  "coach": "Коуч"
 }

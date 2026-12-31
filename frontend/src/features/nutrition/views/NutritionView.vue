@@ -12,6 +12,7 @@ import { useToasts } from '@/composables/useToasts'
 import NutritionScannerDialog from '@/features/nutrition/components/NutritionScannerDialog.vue'
 import NutritionAssistantChat from '@/features/nutrition/components/NutritionAssistantChat.vue'
 import NutritionTrendCharts from '@/features/nutrition/components/NutritionTrendCharts.vue'
+import NutritionCoachStrip from '@/features/coach/components/NutritionCoachStrip.vue'
 import {
   fetchLogs,
   createLog,
@@ -165,6 +166,8 @@ onMounted(load)
         t('health.nutrition.subtitle')
       }}</span>
     </div>
+
+    <NutritionCoachStrip @logged="load" />
 
     <Card class="flex min-w-0 flex-col gap-3">
       <div class="flex min-w-0 flex-wrap items-center gap-2">
